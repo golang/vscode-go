@@ -347,9 +347,8 @@ function buildFakeProxy(testCases: installationTestCase[]) {
 	return proxyDir;
 }
 
-// Check if VSCODEGO_BEFORE_RELEASE_TESTS is set to true. This environment
-// variable is set by the CI system that releases the Nightly extension,
-// allowing us to opt-in to more rigorous testing only before releases.
+// TODO(golang/vscode-go#4113): enable VSCODEGO_BEFORE_RELEASE_TESTS in LUCI
+// or remove the gated tests.
 function shouldRunSlowTests(): boolean {
 	return !!process.env['VSCODEGO_BEFORE_RELEASE_TESTS'];
 }
