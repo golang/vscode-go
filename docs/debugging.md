@@ -806,6 +806,12 @@ target running on a remote machine or a container. In spite of its name, it can
 also be used on a local machine with server started in an external terminal
 (e.g. to support entering stdin into the server's terminal window).
 
+⚠️ When debugging inside a container (including with the Dev Containers
+extension), the container must match the host CPU architecture. Debugging
+emulated containers (for example, `linux/amd64` on Apple Silicon) is not
+supported by Delve. See
+[Debugging fails in a container or under CPU emulation](#debugging-fails-in-a-container-or-under-cpu-emulation).
+
 With the introduction of `dlv dap` users now have two options for remote (i.e.
 external) debugging.
 
@@ -1024,6 +1030,12 @@ culprits are remote debugging where the program is built in the remote location,
 use of symbolic links, or use of `-trimpath` build flags. In this case,
 configure the `substitutePath` attribute in your launch configuration.
 
+If you are debugging inside a container (such as a Dev Container on Apple
+Silicon) and breakpoints or `stopOnEntry` are ignored, especially if the debug
+output shows `Unable to retrieve goroutines: input/output error`, your container
+may be running under CPU emulation. See
+[Debugging fails in a container or under CPU emulation](#debugging-fails-in-a-container-or-under-cpu-emulation).
+
 #### Trimpath tips
 
 If you are using `-trimpath` to build your program, you need to add entries to substitute
@@ -1092,6 +1104,40 @@ check the command-line flags and do not use `go run`. Unlike `go build`,
 such a binary with a debugger, it will fail with one of the above errors (see Go
 Issue [24833](https://github.com/golang/go/issues/24833)). Instead let dlv build
 the binary for you or use `go build -gcflags=all="-N -l"`.
+
+### Debugging fails in a container or under CPU emulation
+
+If debugging inside a Dev Container or Docker container fails with an error such
+as:
+
+```
+error layer=dap runtime error: input/output error
+Unable to retrieve goroutines: input/output error
+```
+
+or if the program runs to completion without stopping at breakpoints or
+`stopOnEntry`, your container or Go toolchain may be running under CPU emulation
+(for example, a `linux/amd64` container running via Rosetta or QEMU on an Apple
+Silicon `arm64` host).
+
+Binary translation layers do not fully emulate the low-level `ptrace` and
+thread/register inspection calls that Delve (`dlv`) depends on to inspect
+goroutines. Debugging emulated programs is not supported by Delve (see
+[go-delve/delve#3714](https://github.com/go-delve/delve/issues/3714)).
+
+To check whether your container is emulated, run `go version` or `uname -m` in
+the VS Code integrated terminal inside the container. If it reports
+`linux/amd64` (`x86_64`) on an Apple Silicon (`arm64`) Mac:
+
+* Switch your Dev Container / Docker image to a native `linux/arm64` build.
+* Remove any `--platform=linux/amd64` overrides in your `Dockerfile` or
+  `devcontainer.json`.
+* Check if `DOCKER_DEFAULT_PLATFORM` is set to `linux/amd64` in your host
+  environment and unset it so Docker uses the native `linux/arm64` architecture.
+
+Similarly, when debugging natively on Apple Silicon without a container, make
+sure you are using the `darwin/arm64` Go toolchain and a natively built `dlv`
+binary rather than `darwin/amd64` under Rosetta.
 
 ## Report issues
 
