@@ -75,7 +75,7 @@ whenever installing a newer version is necessary. You can set the
 automatically for you.
 
 If you need to install `dlv` manually outside of VS Code, follow the instruction
-in [Manually installing `dlv`](debugging.md#manually-installing-dlv). An example
+in [Manually install `dlv`](#manually-install-dlv). An example
 of a situation where manual installation might be needed is if you are building
 a dev container with the necessary tools preinstalled, or installing `dlv` built
 from the tree head.
@@ -496,12 +496,26 @@ configuration to `dlv dap`.
 
 ### Debug symlink directories
 
-Since the debugger and go compiler use the actual filenames, extra configuration
-is required to debug symlinked directories. Use the `substitutePath` property to
-tell the `debugAdapter` how to properly translate the paths. For example, if
-your project lives in `/path/to/actual/helloWorld`, but the project is open in
-vscode under the linked folder `/link/to/helloWorld`, you can add the following
-to your config to set breakpoints in the files in `/link/to/helloWorld`:
+Because the Go compiler and Delve record resolved (real) file paths in debug
+information while VS Code sends the path of the opened workspace folder,
+breakpoints will not be hit if your project folder **or any of its parent
+directories** is a symbolic link. To check whether a symlink is involved, run
+`pwd -P` (or `realpath .`) in the VS Code integrated terminal and compare it
+with the folder path opened in VS Code.
+
+You have two options:
+
+1. **Open the resolved (real) path in VS Code** (for example, via `File > Open
+   Folder...` or `code "$(pwd -P)"`). No `substitutePath` configuration is
+   needed.
+1. **Configure `substitutePath`** to map the symlinked path (`from`) to the
+   actual path (`to`). You only need to map the common symlinked parent
+   directory rather than each individual project.
+
+For example, if your project lives in `/path/to/actual/helloWorld`, but the
+project is open in VS Code under the linked folder `/link/to/helloWorld`, you
+can add the following to your `launch.json` to set breakpoints in the files in
+`/link/to/helloWorld`:
 
 ```json
 {
@@ -514,6 +528,22 @@ to your config to set breakpoints in the files in `/link/to/helloWorld`:
         {
             "from": "/link/to/helloWorld",
             "to": "/path/to/actual/helloWorld"
+        }
+    ]
+}
+```
+
+If you work across multiple workspaces under a symlinked parent directory, or if
+you start debugging via the `Debug Test` CodeLens or Test Explorer (which do not
+use `launch.json`), you can configure `substitutePath` once in your VS Code user
+`settings.json` using [`go.delveConfig`](settings.md#godelveconfig):
+
+```json
+"go.delveConfig": {
+    "substitutePath": [
+        {
+            "from": "/link/to",
+            "to": "/path/to/actual"
         }
     ]
 }
@@ -953,7 +983,7 @@ are currently two options:
 The suggestions below are intended to help you troubleshoot any problems you
 encounter. If you are unable to resolve the issue, please take a look at the
 [current known debugging issues](https://github.com/golang/vscode-go/issues?q=is%3Aissue+is%3Aopen+label%3ADebug)
-or [report a new issue](#reporting-issues).
+or [report a new issue](#report-issues).
 
 1. Read documentation and [FAQs](#faqs). Also check the
    [Delve FAQ](https://github.com/go-delve/delve/blob/master/Documentation/faq.md)
@@ -961,18 +991,18 @@ or [report a new issue](#reporting-issues).
 1. Check your `launch.json` configuration. Often error messages appearing in the
    DEBUG CONSOLE panel reveal issues.
 1. Update Delve (`dlv`) to pick up most recent bug fixes. Follow
-   [the instruction](debugging.md#staying-up-to-date).
+   [the instruction](#stay-up-to-date).
 1. Check if you can reproduce the issue with `dlv`, the command line tool from
    the integrated terminal. <!-- TODO(vscode-go): add instructions
    https://github.com/golang/vscode-go/issues/1931 --> If it's reproducible when
    using `dlv`, take a look at the
    [Delve project issue tracker](https://github.com/go-delve/delve/issues).
-1. Capture [logs](debugging.md#collecting-logs) and inspect them.
+1. Capture [logs](#collect-logs) and inspect them.
 1. Look at the
    [existing debugging issues](https://github.com/golang/vscode-go/labels/Debug)
    if similar issues were reported.
 1. If none of these solve your problem, please
-   [open a new issue](#reporting-issues).
+   [open a new issue](#report-issues).
 
 ## FAQs
 
@@ -1017,18 +1047,49 @@ the Breakpoints context menu" width="75%"> </p>
 
 ### My program does not stop at breakpoints
 
-Check the "BREAKPOINTS" section in the debug view and see if the breakpoints are
-[greyed out](https://code.visualstudio.com/docs/editor/debugging#_breakpoints)
-when your debug session is active. Setting `stopOnEntry` is a great way to pause
-execution at the start to _verify_ breakpoints are set correctly. Or
-[enable logging](#collecting-logs) and see if `setBreakpoints` requests
-succeeded with all the breakpoints _verified_.
+First, check two quick things:
 
-This problem often occurs when the source location used in compiling the
-debugged program and the workspace directory VS Code uses are different. Common
-culprits are remote debugging where the program is built in the remote location,
-use of symbolic links, or use of `-trimpath` build flags. In this case,
-configure the `substitutePath` attribute in your launch configuration.
+* Make sure you started the session with **Debug: Start Debugging** (`F5`), not
+  **Debug: Start Without Debugging** (`Ctrl+F5`), which passes `"noDebug": true`
+  and ignores all breakpoints.
+* Make sure your breakpoints are placed on executable lines of code (not blank
+  lines or comments) that are actually reached during execution.
+
+Next, check the "BREAKPOINTS" section in the Run and Debug view while the debug
+session is active to see if the breakpoints are
+[greyed out (unverified)](https://code.visualstudio.com/docs/editor/debugging#_breakpoints).
+Because short-lived programs and tests often exit before you can inspect the
+breakpoints view, you can:
+
+1. Set `"stopOnEntry": true` in your launch configuration to pause at startup so
+   you can see whether breakpoints are verified.
+1. [Enable DAP logging](#collect-logs) (`"showLog": true`, `"logOutput": "dap"`)
+   and inspect the logs in the DEBUG CONSOLE or `Go Debug` output channel:
+   * Check that the `launch` request does not contain `"noDebug": true`.
+   * Look at the `setBreakpoints` response. If a breakpoint shows
+     `"verified": false` with a message such as
+     `could not find file /path/to/main.go`, the file path VS Code sent does not
+     match the source path compiled into the binary.
+1. To find the exact path Delve compiled into the binary, launch with
+   `"stopOnEntry": true` and run `dlv sources` (or `dlv sources main.go` to
+   filter by regex) in the **DEBUG CONSOLE**, or compare the
+   `building from "..."` line in the DAP log with the path in `setBreakpoints`.
+
+Path mismatches between VS Code and the compiled binary usually come from one of
+the following:
+
+* **Symbolic links**: If your workspace folder or any of its parent directories
+  is a symlink, Go and Delve record the resolved (real) path while VS Code sends
+  the symlinked path. Open the real path in VS Code, or configure
+  `substitutePath` in `launch.json` or globally via `go.delveConfig`. See
+  [Debug symlink directories](#debug-symlink-directories).
+* **`-trimpath` build flag**: `-trimpath` strips local filesystem prefixes from
+  compiled source paths. Check `go env GOFLAGS` as well as `buildFlags` in
+  `launch.json` (and `go.buildFlags` / `go.testFlags` when debugging tests). See
+  [Trimpath tips](#trimpath-tips).
+* **Remote debugging or externally built binaries**: When the binary was built
+  in a different directory or on a remote machine, configure
+  [`substitutePath`](#launchjson-attributes) in your launch configuration.
 
 If you are debugging inside a container (such as a Dev Container on Apple
 Silicon) and breakpoints or `stopOnEntry` are ignored, especially if the debug
@@ -1038,11 +1099,27 @@ may be running under CPU emulation. See
 
 #### Trimpath tips
 
-If you are using `-trimpath` to build your program, you need to add entries to substitute
-path to let the debugger know how to map the package paths that are compiled in the
-binary to the files that you are looking at in the editor.
+The `-trimpath` flag removes local filesystem prefixes from compiled debug
+information, which prevents Delve from matching VS Code's local file paths.
+`-trimpath` may be passed explicitly in `launch.json` (`buildFlags`) or
+`go.buildFlags` / `go.testFlags`, or set implicitly in `go env` via
+`GOFLAGS="-trimpath"`.
 
-Here are some tips for configuring substitutePath. This assumes that your program is using module mode, which is the default.
+If you do not need `-trimpath` for local debugging, the simplest fix is to
+disable it rather than maintaining `substitutePath` rules:
+
+* Run `go env GOFLAGS` to check if `-trimpath` is set globally, and either
+  remove it from your Go environment (for example, `go env -w GOFLAGS=`) or
+  override it in your `launch.json` with `"env": { "GOFLAGS": "" }`.
+* Remove `-trimpath` from `buildFlags` in `launch.json` (or from `go.buildFlags`
+  / `go.testFlags` in `settings.json` when using `Debug Test`).
+
+If you are debugging a binary that must be built with `-trimpath`, you need to
+add `substitutePath` entries to map the local paths in your editor to the
+trimmed package paths recorded in the binary (you can inspect the exact paths
+with `dlv sources` in the DEBUG CONSOLE while paused).
+
+Here are some tips for configuring `substitutePath`. This assumes that your program is using module mode, which is the default.
 
 One rule that you will need will map your main module. The mapping will map `"from"` the file path to the directory containing the module, `"to"` the module path.
 
@@ -1145,7 +1222,7 @@ When you are having issues in `dlv-dap` mode, first check if the problems are
 reproducible after updating `dlv` and using the most recent version of `dlv`.
 It's possible that the problems are already fixed. You can also try to install
 `dlv` at tree head. Follow the instruction for
-[updating `dlv`](#staying-up-to-date) and
+[updating `dlv`](#stay-up-to-date) and
 [updating extension](https://code.visualstudio.com/docs/editor/extension-gallery#\_extension-autoupdate).
 
 Please report issues in
@@ -1156,7 +1233,7 @@ following information.
 * `go version -m <path/to/dlv>`
 * VS Code and VS Code Go version (e.g. `code --version`)
 * Instructions to reproduce the issue (code snippets, your `launch.json`, screenshot)
-* DAP trace (See [the instruction](#collecting-logs))
+* DAP trace (See [the instruction](#collect-logs))
 
 ### Collect logs
 
