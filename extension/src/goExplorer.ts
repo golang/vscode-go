@@ -10,6 +10,7 @@ import { getGoConfig } from './config';
 import { getBinPath } from './util';
 import { getRequiredTools } from './goTools';
 import { inspectGoToolVersion } from './goInstallTools';
+import { isGoFile } from './goMode';
 import { runGoEnv } from './goModules';
 
 /**
@@ -26,7 +27,7 @@ export class GoExplorerProvider implements vscode.TreeDataProvider<vscode.TreeIt
 		const provider = new this(ctx);
 		const {
 			window: { registerTreeDataProvider },
-			commands: { registerCommand, executeCommand }
+			commands: { registerCommand }
 		} = vscode;
 		ctx.subscriptions.push(
 			registerTreeDataProvider('go.explorer', provider),
@@ -35,7 +36,7 @@ export class GoExplorerProvider implements vscode.TreeDataProvider<vscode.TreeIt
 			registerCommand('go.workspace.editEnv', (item) => provider.editEnv(item)),
 			registerCommand('go.workspace.resetEnv', (item) => provider.resetEnv(item))
 		);
-		executeCommand('setContext', 'go.showExplorer', true);
+		provider.update();
 		return provider;
 	}
 
@@ -43,9 +44,9 @@ export class GoExplorerProvider implements vscode.TreeDataProvider<vscode.TreeIt
 	readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
 	constructor(ctx: vscode.ExtensionContext) {
-		this.update();
 		ctx.subscriptions.push(
 			vscode.window.onDidChangeActiveTextEditor(() => this.update()),
+			vscode.window.onDidChangeVisibleTextEditors(() => this.update()),
 			vscode.workspace.onDidChangeWorkspaceFolders(() => this.update()),
 			vscode.workspace.onDidChangeConfiguration(() => this.update(true)),
 			vscode.workspace.onDidCloseTextDocument((doc) => {
@@ -86,6 +87,10 @@ export class GoExplorerProvider implements vscode.TreeDataProvider<vscode.TreeIt
 		this.activeFolder = activeTextEditor?.document
 			? getWorkspaceFolder(activeTextEditor.document.uri) || workspaceFolders?.[0]
 			: workspaceFolders?.[0];
+		const showExplorer =
+			(!!this.activeDocument && isGoFile(this.activeDocument)) ||
+			vscode.window.visibleTextEditors.some((editor) => isGoFile(editor.document));
+		void vscode.commands.executeCommand('setContext', 'go.showExplorer', showExplorer);
 		this._onDidChangeTreeData.fire();
 	}
 

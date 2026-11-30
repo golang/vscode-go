@@ -4,14 +4,18 @@
  *--------------------------------------------------------*/
 
 import assert from 'assert';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
-import { TreeItem, Uri, window, workspace } from 'vscode';
+import * as sinon from 'sinon';
+import { commands, TreeItem, Uri, window, workspace } from 'vscode';
 import { getGoConfig } from '../../src/config';
 
 import { GoExplorerProvider } from '../../src/goExplorer';
 import { getRequiredTools } from '../../src/goTools';
 import { resolveHomeDir } from '../../src/utils/pathUtils';
 import { MockExtensionContext } from '../mocks/MockContext';
+import { poll } from './testutils';
 
 suite('GoExplorerProvider', () => {
 	const fixtureDir = path.join(__dirname, '../../../test/testdata/baseTest');
@@ -78,5 +82,56 @@ suite('GoExplorerProvider', () => {
 				`Unexpected tool tree item with label "${items[idx].label}"`
 			);
 		}
+	});
+});
+
+suite('GoExplorerProvider visibility', () => {
+	const fixtureDir = path.join(__dirname, '../../../test/testdata/baseTest');
+	let ctx: ReturnType<typeof MockExtensionContext.new>;
+	let sandbox: sinon.SinonSandbox;
+	let executeCommandSpy: sinon.SinonSpy;
+	let tmpDir: string;
+
+	function lastShowExplorerValue(): boolean | undefined {
+		const calls = executeCommandSpy
+			.getCalls()
+			.filter((c) => c.args[0] === 'setContext' && c.args[1] === 'go.showExplorer');
+		return calls.length > 0 ? (calls[calls.length - 1].args[2] as boolean) : undefined;
+	}
+
+	setup(async () => {
+		ctx = MockExtensionContext.new();
+		sandbox = sinon.createSandbox();
+		tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vscode-go-explorer-'));
+		await commands.executeCommand('workbench.action.closeAllEditors');
+		executeCommandSpy = sandbox.spy(commands, 'executeCommand');
+	});
+
+	teardown(async () => {
+		ctx.teardown();
+		sandbox.restore();
+		await commands.executeCommand('workbench.action.closeAllEditors');
+		fs.rmSync(tmpDir, { recursive: true, force: true });
+	});
+
+	test('shows explorer only when a Go file is visible', async () => {
+		GoExplorerProvider.setup(ctx);
+		assert.strictEqual(lastShowExplorerValue(), false);
+
+		const goDoc = await workspace.openTextDocument(Uri.file(path.join(fixtureDir, 'test.go')));
+		await window.showTextDocument(goDoc);
+		await poll(() => assert.strictEqual(lastShowExplorerValue(), true));
+
+		const readme = path.join(tmpDir, 'README.md');
+		fs.writeFileSync(readme, '# non-go\n');
+		const readmeDoc = await workspace.openTextDocument(Uri.file(readme));
+		await window.showTextDocument(readmeDoc);
+		await poll(() => assert.strictEqual(lastShowExplorerValue(), false));
+
+		await window.showTextDocument(goDoc);
+		await poll(() => assert.strictEqual(lastShowExplorerValue(), true));
+
+		await commands.executeCommand('workbench.action.closeAllEditors');
+		await poll(() => assert.strictEqual(lastShowExplorerValue(), false));
 	});
 });
