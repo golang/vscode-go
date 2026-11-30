@@ -2,7 +2,7 @@
 
 If you suspect that the Go extension is not working correctly, please follow the troubleshooting steps below.
 
-**NOTE: [Debugging](debugging.md#troubleshooting) has its own troubleshooting documentation.**
+**NOTE: [Debugging](debugging.md#troubleshooting) has its own troubleshooting documentation. For common questions—such as disabling automatic formatting or import removal on save—see the [FAQ](faq.md).**
 
 ## Make sure your project compiles
 

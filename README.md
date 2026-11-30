@@ -51,7 +51,8 @@ You are ready to Go :-) &nbsp;&nbsp; 🎉🎉🎉
   for a complete list of tools the VS Code Go extension depends on. You can
   install additional tools and update them by using "Go: Install/Update Tools".
 * Solve issues with the
-  [general troubleshooting](https://github.com/golang/vscode-go/wiki/troubleshooting)
+  [FAQ](https://github.com/golang/vscode-go/wiki/faq),
+  [general troubleshooting](https://github.com/golang/vscode-go/wiki/troubleshooting),
 	and [debugging troubleshooting](https://github.com/golang/vscode-go/wiki/debugging#troubleshooting)
 	guides.
 * [file an issue](https://github.com/golang/vscode-go/issues/new/choose) for
@@ -71,7 +72,7 @@ application using VS Code Go.
 * [IntelliSense] - Results appear for symbols as you type.
 * [Code navigation] - Jump to or peek at a symbol's declaration.
 * [Code editing] - Support for saved snippets, formatting and code organization,
-  and automatic organization of imports.
+  and automatic organization of imports (formatting and organizing imports on save are enabled by default for `[go]` files; see the [FAQ](https://github.com/golang/vscode-go/wiki/faq#how-can-i-stop-the-extension-from-formatting-files-or-modifying-imports-on-save) to customize or disable them).
 * [Diagnostics] -  Build, vet, and lint errors shown as you type or on save.
 * Enhanced support for [testing] and [debugging]
 

@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -66,7 +67,8 @@ type PackageJSON struct {
 		Configuration struct {
 			Properties map[string]*Property `json:"properties,omitempty"`
 		} `json:"configuration"`
-		Debuggers []Debugger `json:"debuggers,omitempty"`
+		ConfigurationDefaults map[string]any `json:"configurationDefaults,omitempty"`
+		Debuggers             []Debugger     `json:"debuggers,omitempty"`
 	} `json:"contributes"`
 }
 
@@ -77,7 +79,7 @@ type Command struct {
 }
 
 type Property struct {
-	name string `json:"name,omitempty"` // Set by us.
+	name string // Set by us.
 
 	// Below are defined in package.json
 	Properties                 map[string]*Property `json:"properties,omitempty"`
@@ -184,6 +186,13 @@ func main() {
 
 	// Clear so that we can rewrite settings.md.
 	b.Reset()
+
+	if len(pkgJSON.Contributes.ConfigurationDefaults) > 0 {
+		writeConfigurationDefaultsSection(b, pkgJSON.Contributes.ConfigurationDefaults)
+		b.WriteString("\n")
+	}
+
+	b.WriteString("## Detailed list\n\n")
 
 	var properties []*Property
 	var goplsProperty *Property
@@ -298,14 +307,38 @@ func listAllModuleVersions(path string) (moduleVersion, error) {
 	return version, nil
 }
 
+var commandLinkRE = regexp.MustCompile(`\[([^\[\]]+)\]\(command:[^)]+\)`)
+
+// stripCommandLinks removes VS Code command: URI link wrappers, keeping the
+// link text so generated Markdown renders cleanly outside VS Code.
+func stripCommandLinks(s string) string {
+	return commandLinkRE.ReplaceAllString(s, "$1")
+}
+
+func writeConfigurationDefaultsSection(b *bytes.Buffer, defaults map[string]any) {
+	b.WriteString("## Default language-specific editor settings\n\n")
+	b.WriteString("This extension configures the following [language-specific editor settings](https://code.visualstudio.com/docs/configure/settings#_language-specific-editor-settings) by default. Language-specific defaults take precedence over global User and Workspace editor settings (for example, disabling `editor.formatOnSave` globally does not disable it for Go files).\n\n")
+	var raw bytes.Buffer
+	enc := json.NewEncoder(&raw)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(defaults); err != nil {
+		log.Fatalf("failed to marshal configurationDefaults: %v", err)
+	}
+	b.WriteString("```json\n")
+	b.Write(raw.Bytes())
+	b.WriteString("```\n\n")
+	b.WriteString("To view or override these in the Settings UI, filter by `@lang:go` (for example, `@lang:go onSave`), or add a `\"[go]\"` block in `settings.json`. See the [FAQ](faq.md#how-can-i-stop-the-extension-from-formatting-files-or-modifying-imports-on-save) for details.\n")
+}
+
 func writeProperty(b *bytes.Buffer, heading string, p *Property) {
 	desc := p.Description
 	if p.MarkdownDescription != "" {
-		desc = p.MarkdownDescription
+		desc = stripCommandLinks(p.MarkdownDescription)
 	}
 	deprecation := p.DeprecationMessage
 	if p.MarkdownDeprecationMessage != "" {
-		deprecation = p.MarkdownDeprecationMessage
+		deprecation = stripCommandLinks(p.MarkdownDeprecationMessage)
 	}
 
 	name := p.name
@@ -397,7 +430,7 @@ func writeMapObject(b *bytes.Buffer, indent string, obj map[string]any) {
 }
 
 func writeGoplsSettingsSection(b *bytes.Buffer, goplsProperty *Property) {
-	desc := goplsProperty.MarkdownDescription
+	desc := stripCommandLinks(goplsProperty.MarkdownDescription)
 	b.WriteString(desc)
 	b.WriteString("\n\n")
 
@@ -439,11 +472,11 @@ func writeSettingsObjectProperties(b *bytes.Buffer, properties map[string]*Prope
 
 		desc := p.Description
 		if p.MarkdownDescription != "" {
-			desc = p.MarkdownDescription
+			desc = stripCommandLinks(p.MarkdownDescription)
 		}
 		deprecation := p.DeprecationMessage
 		if p.MarkdownDeprecationMessage != "" {
-			deprecation = p.MarkdownDeprecationMessage
+			deprecation = stripCommandLinks(p.MarkdownDeprecationMessage)
 		}
 		if deprecation != "" {
 			name += " (deprecated)"
@@ -474,7 +507,8 @@ func enumDescriptionsSnippet(p *Property) string {
 		return ""
 	}
 	desc := p.EnumDescriptions
-	if len(p.MarkdownEnumDescriptions) != 0 {
+	isMarkdown := len(p.MarkdownEnumDescriptions) != 0
+	if isMarkdown {
 		desc = p.MarkdownEnumDescriptions
 	}
 
@@ -494,6 +528,9 @@ func enumDescriptionsSnippet(p *Property) string {
 			if d := desc[i]; d == "" {
 				fmt.Fprintf(b, "* %v", enumName)
 			} else {
+				if isMarkdown {
+					d = stripCommandLinks(d)
+				}
 				enumDesc := strings.TrimRight(strings.ReplaceAll(d, "\n\n", "<br/>"), "\n")
 				if strings.HasPrefix(d, enumName+":") {
 					// gopls's enum descriptions are sometimes already formatted
@@ -646,7 +683,7 @@ func describeDebugProperty(p *Property) string {
 
 	desc := p.Description
 	if p.MarkdownDescription != "" {
-		desc = p.MarkdownDescription
+		desc = stripCommandLinks(p.MarkdownDescription)
 	}
 	if strings.Contains(desc, "Not applicable when using `dlv-dap` mode.") {
 		return ""
@@ -654,7 +691,7 @@ func describeDebugProperty(p *Property) string {
 
 	deprecation := p.DeprecationMessage
 	if p.MarkdownDeprecationMessage != "" {
-		deprecation = p.MarkdownDeprecationMessage
+		deprecation = stripCommandLinks(p.MarkdownDeprecationMessage)
 	}
 
 	if deprecation != "" {

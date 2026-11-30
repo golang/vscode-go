@@ -192,7 +192,7 @@ Predefined snippets for quick coding. These snippets will appear as completion s
 
 Format code and organize imports, either manually or on save.
 
-The extension formats Go code, organizes imports, and removes unused imports by default. For different behavior, please override per-language default settings following [the instruction](advanced.md#formatting-code-and-organizing-imports).
+The extension formats Go code (`editor.formatOnSave`), organizes imports, and removes unused imports (`editor.codeActionsOnSave` → `source.organizeImports`) on save by default via `[go]` language-specific settings, which override global editor settings. To customize or disable this behavior (or save once without formatting), see [Formatting Code and Organizing Imports](advanced.md#formatting-code-and-organizing-imports) or the [FAQ](faq.md#how-can-i-stop-the-extension-from-formatting-files-or-modifying-imports-on-save).
 
 #### Organizing imports
 

@@ -13,17 +13,20 @@ extension as the default formatter for go language.
 }
 ```
 
-Formatting and organizing imports are enabled by default. You
-can choose to disable them by configuring the following settings.
+Formatting (`editor.formatOnSave`) and organizing/removing unused imports (`editor.codeActionsOnSave` → `source.organizeImports`) are enabled by default for Go files via [language-specific editor settings](https://code.visualstudio.com/docs/configure/settings#_language-specific-editor-settings). Because `[go]` settings take precedence over global User and Workspace settings, changing the global `editor.formatOnSave` setting alone does not affect Go files.
+
+To disable or customize them, filter the Settings UI by `@lang:go onSave`, or add the following to `settings.json`:
 
 ```json5
 "[go]": {
         "editor.formatOnSave": false,
         "editor.codeActionsOnSave": {
-            "source.organizeImports": false
+            "source.organizeImports": "never"
         }
 }
 ```
+
+To bypass formatting and `codeActionsOnSave` for a single save without changing your settings, use **`File: Save without Formatting`** (`Cmd+K S` on macOS, `Ctrl+K S` on Windows/Linux). See the [FAQ](faq.md#how-can-i-stop-the-extension-from-formatting-files-or-modifying-imports-on-save) for more details.
 
 ## Choosing a different version of Go
 

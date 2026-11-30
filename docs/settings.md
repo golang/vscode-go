@@ -4,7 +4,7 @@ This extension is highly configurable, and as such, offers a number of settings.
 
 To navigate to your settings, open the Command Palette (Ctrl+Shift+P or Cmd+Shift+P) and search for "settings". The simplest way to modify your settings is through "Preferences: Open Settings (UI)".
 
-For tuning the features provided by `gopls`, see the [section](settings.md#settings-for-gopls) for `gopls` settings.
+For tuning the features provided by `gopls`, see the [section](settings.md#settings-for-gopls) for `gopls` settings. This extension also sets [default language-specific editor settings](settings.md#default-language-specific-editor-settings) for Go files (such as formatting and organizing imports on save).
 
 ## Latest changes
 
@@ -21,9 +21,28 @@ To view the list of settings:
 
 This extension runs a few [third-party command-line tools](tools.md) found from the locations determined by the `PATH` or `Path` environment variable, and the settings such as `"go.alternateTools"` or `"go.toolsGopath"`. Configuring them in workspace settings allows users to conveniently select a different set of tools based on project's need, but also allows attackers to run arbitrary binaries on your machine if they successfully convince you to open a random repository. In order to reduce the security risk, the extension reads those settings from user settings by default. If the repository can be trusted and workspace settings must be used, you can mark the workspace as a trusted workspace using the `"Go: Toggle Workspace Trust Flag"` command.
 
-## Detailed list
-
 <!-- Everything below this line is generated. DO NOT EDIT. -->
+
+## Default language-specific editor settings
+
+This extension configures the following [language-specific editor settings](https://code.visualstudio.com/docs/configure/settings#_language-specific-editor-settings) by default. Language-specific defaults take precedence over global User and Workspace editor settings (for example, disabling `editor.formatOnSave` globally does not disable it for Go files).
+
+```json
+{
+  "[go]": {
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    },
+    "editor.formatOnSave": true,
+    "editor.formatOnSaveMode": "file",
+    "editor.insertSpaces": false
+  }
+}
+```
+
+To view or override these in the Settings UI, filter by `@lang:go` (for example, `@lang:go onSave`), or add a `"[go]"` block in `settings.json`. See the [FAQ](faq.md#how-can-i-stop-the-extension-from-formatting-files-or-modifying-imports-on-save) for details.
+
+## Detailed list
 
 ### `go.addTags`
 
@@ -241,7 +260,9 @@ Default:
 Flags to pass to format tool (e.g. ["-s"]). Not applicable when using the language server.
 ### `go.formatTool`
 
-Specifies the tool for formatting Go code. The default is `default`, which uses the language server `gopls` as formatting provider. To configure gopls's formatting, see the 'gopls.formatting' settings. When a specific tool (e.g., `gofmt`, `goimports`) is selected, the extension will run it instead.<br/>
+Specifies the tool for formatting Go code. The default is `default`, which uses the language server `gopls` as formatting provider. To configure gopls's formatting, see the 'gopls.formatting' settings. When a specific tool (e.g., `gofmt`, `goimports`) is selected, the extension will run it instead.
+
+Note: Formatting on save (`editor.formatOnSave`) and organizing or removing unused imports on save (`editor.codeActionsOnSave` with `source.organizeImports`) are enabled by default via `[go]` language-specific settings, which override global editor settings. To change them, open Go on-save settings (search `@lang:go onSave` in Settings) or see the [FAQ](https://github.com/golang/vscode-go/wiki/faq#how-can-i-stop-the-extension-from-formatting-files-or-modifying-imports-on-save).<br/>
 Allowed Options:
 
 * `default`: Formatting is performed by the language server, gopls. (recommended)

@@ -1333,7 +1333,14 @@
         "go.formatTool": {
           "type": "string",
           "default": "default",
-          "markdownDescription": "Specifies the tool for formatting Go code. The default is `default`, which uses the language server `gopls` as formatting provider. To configure gopls's formatting, see the 'gopls.formatting' settings. When a specific tool (e.g., `gofmt`, `goimports`) is selected, the extension will run it instead.",
+          "markdownDescription": "Specifies the tool for formatting Go code. The default is `default`, which uses the language server `gopls` as formatting provider. To configure gopls's formatting, see the 'gopls.formatting' settings. When a specific tool (e.g., `gofmt`, `goimports`) is selected, the extension will run it instead.\n\nNote: Formatting on save (`editor.formatOnSave`) and organizing or removing unused imports on save (`editor.codeActionsOnSave` with `source.organizeImports`) are enabled by default via `[go]` language-specific settings, which override global editor settings. To change them, open [Go on-save settings](command:workbench.action.openSettings?%5B%22%40lang%3Ago%20onSave%22%5D) (search `@lang:go onSave` in Settings) or see the [FAQ](https://github.com/golang/vscode-go/wiki/faq#how-can-i-stop-the-extension-from-formatting-files-or-modifying-imports-on-save).",
+          "keywords": [
+            "formatOnSave",
+            "codeActionsOnSave",
+            "organizeImports",
+            "on save",
+            "unused imports"
+          ],
           "scope": "resource",
           "enum": [
             "default",
