@@ -4,7 +4,7 @@
  *--------------------------------------------------------*/
 
 import * as vscode from 'vscode';
-import { GoLanguageClient, LanguageServerConfig, Restart, ServerInfo } from './language/goLanguageServer';
+import { GoLanguageClient, LanguageServerConfig, ServerInfo } from './language/goLanguageServer';
 import { LegacyLanguageService } from './language/registerDefaultProviders';
 import { TelemetryService } from './goTelemetry';
 
@@ -26,8 +26,6 @@ export interface GoExtensionContext {
 	// A user-triggered change is a didOpen, didChange, didSave, or didClose event.
 	lastUserAction?: Date;
 	crashCount?: number;
-	// Some metrics for automated issue reports:
-	restartHistory?: Restart[];
 	buildDiagnosticCollection?: vscode.DiagnosticCollection;
 	lintDiagnosticCollection?: vscode.DiagnosticCollection;
 	vetDiagnosticCollection?: vscode.DiagnosticCollection;

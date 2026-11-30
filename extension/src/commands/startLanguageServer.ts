@@ -15,8 +15,7 @@ import {
 	RestartReason,
 	scheduleGoplsSuggestions,
 	stopLanguageClient,
-	toServerInfo,
-	updateRestartHistory
+	toServerInfo
 } from '../language/goLanguageServer';
 import { LegacyLanguageService } from '../language/registerDefaultProviders';
 import { Mutex } from '../utils/mutex';
@@ -28,9 +27,6 @@ export const startLanguageServer: CommandFactory = (ctx, goCtx) => {
 	return async (reason: RestartReason = RestartReason.MANUAL) => {
 		const goConfig = getGoConfig();
 		const cfg = await buildLanguageServerConfig(goConfig);
-		if (typeof reason === 'string') {
-			updateRestartHistory(goCtx, reason, cfg.enabled);
-		}
 
 		const unlock = await languageServerStartMutex.lock();
 		goCtx.latestConfig = cfg;

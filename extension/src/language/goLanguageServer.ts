@@ -99,32 +99,11 @@ export interface ServerInfo {
 	Commands?: string[];
 }
 
-export function updateRestartHistory(goCtx: GoExtensionContext, reason: RestartReason, enabled: boolean) {
-	// Keep the history limited to 10 elements.
-	goCtx.restartHistory = goCtx.restartHistory ?? [];
-	while (goCtx.restartHistory.length > 10) {
-		goCtx.restartHistory = goCtx.restartHistory.slice(1);
-	}
-	goCtx.restartHistory.push(new Restart(reason, new Date(), enabled));
-}
-
 export enum RestartReason {
 	ACTIVATION = 'activation',
 	MANUAL = 'manual',
 	CONFIG_CHANGE = 'config change',
 	INSTALLATION = 'installation'
-}
-
-export class Restart {
-	reason: RestartReason;
-	timestamp: Date;
-	enabled: boolean;
-
-	constructor(reason: RestartReason, timestamp: Date, enabled: boolean) {
-		this.reason = reason;
-		this.timestamp = timestamp;
-		this.enabled = enabled;
-	}
 }
 
 // computes a bigint fingerprint of the machine id.
@@ -1425,14 +1404,7 @@ async function goProxyRequest(tool: Tool, endpoint: string): Promise<any> {
 	return null;
 }
 
-// errorKind refers to the different possible kinds of gopls errors.
-export enum errorKind {
-	initializationFailure,
-	crash,
-	manualRestart
-}
-
-// suggestActionAfterStartError potentially suggests actions to the user when gopls fails to start, either
+// suggestActionAfterGoplsStartError potentially suggests actions to the user when gopls fails to start, either
 // updating the language server or double checking their go.languageServerFlags setting.
 export async function suggestActionAfterGoplsStartError(
 	goCtx: GoExtensionContext,
@@ -1465,24 +1437,25 @@ export async function suggestActionAfterGoplsStartError(
 
 	// If the user has invalid values for "go.languageServerFlags", we may get
 	// this error. Prompt them to double check their flags.
-	let selected: string | undefined;
 	if (isIncorrectUsage) {
 		const languageServerFlags = getGoConfig()['languageServerFlags'] as string[];
 		if (languageServerFlags && languageServerFlags.length > 0) {
-			selected = await vscode.window.showErrorMessage(
+			const selected = await vscode.window.showErrorMessage(
 				`The extension was unable to start the language server.
 You may have an invalid value in your "go.languageServerFlags" setting.
 It is currently set to [${languageServerFlags}].
 Please correct the setting.`,
 				'Open Settings',
-				'I need more help.'
+				'I need more help'
 			);
 			switch (selected) {
 				case 'Open Settings':
 					await vscode.commands.executeCommand('workbench.action.openSettings', 'go.languageServerFlags');
-					return;
+					break;
 				case 'I need more help':
-					// Fall through the automated issue report.
+					await vscode.env.openExternal(
+						vscode.Uri.parse('https://github.com/golang/vscode-go/wiki/troubleshooting')
+					);
 					break;
 			}
 		}
