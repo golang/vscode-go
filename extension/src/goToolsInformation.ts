@@ -109,7 +109,7 @@ const internal = new Map<string, Tool>([
 			replacedByGopls: false,
 			isImportant: true,
 			description: 'Linter',
-			minimumGoVersion: semver.coerce('1.26'),
+			minimumGoVersion: semver.coerce('1.25'),
 			defaultVersion: 'v2.15.0'
 		}
 	],
