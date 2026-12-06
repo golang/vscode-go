@@ -54,7 +54,7 @@
   "dependencies": {
     "@vscode/win32-app-container-tokens": "0.2.0",
     "diff": "8.0.4",
-    "glob": "7.1.7",
+    "glob": "14.0.6",
     "json-rpc2": "^2.0.0",
     "moment": "2.31.0",
     "semver": "7.7.1",
