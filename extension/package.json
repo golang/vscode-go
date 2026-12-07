@@ -45,8 +45,8 @@
     "compile": "npm run bundle",
     "watch": "tsc -watch -p ./",
     "test": "npm run test-compile && node ./out/test/runTest.js",
-    "lint": "gts lint src test",
-    "fix-lint": "gts fix src test",
+    "lint": "eslint src test",
+    "fix-lint": "eslint --fix src test",
     "unit-test": "npm run test-compile && node ./node_modules/mocha/bin/mocha.js -u tdd --timeout 5000 ./out/test/unit",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\""
   },
@@ -65,6 +65,7 @@
     "vscode-uri": "3.1.0"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
     "@types/adm-zip": "0.5.8",
     "@types/fs-extra": "8.1.1",
     "@types/mocha": "10.0.10",
@@ -77,14 +78,18 @@
     "@vscode/vsce": "4.0.0",
     "adm-zip": "0.6.1",
     "esbuild": "0.28.1",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-prettier": "5.5.6",
     "fs-extra": "9.1.0",
     "get-port": "5.1.1",
-    "gts": "7.0.0",
+    "globals": "14.0.0",
     "js-green-licenses": "4.0.0",
     "mocha": "12.0.3",
     "prettier": "3.9.6",
     "sinon": "9.2.4",
     "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0",
     "yarn": "1.22.22"
   },
   "engines": {
