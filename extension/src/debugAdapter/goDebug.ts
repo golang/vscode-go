@@ -10,7 +10,6 @@ import { ChildProcess, execFile, spawn, spawnSync } from 'child_process';
 import { EventEmitter } from 'events';
 import * as fs from 'fs';
 import { existsSync, lstatSync } from 'fs';
-import * as glob from 'glob';
 import { Client, RPCConnection } from 'json-rpc2';
 import * as os from 'os';
 import * as path from 'path';
@@ -426,6 +425,33 @@ export function normalizeSeparators(filePath: string): string {
 
 function getBaseName(filePath: string) {
 	return filePath.includes('/') ? path.basename(filePath) : path.win32.basename(filePath);
+}
+
+function findFilesByName(rootDir: string, fileName: string): string[] {
+	if (!rootDir || !fileName || fileName === '.' || fileName === '..') {
+		return [];
+	}
+	const matches: string[] = [];
+	const walk = (dir: string, relDir: string) => {
+		let entries: fs.Dirent[];
+		try {
+			entries = fs.readdirSync(dir, { withFileTypes: true });
+		} catch {
+			return;
+		}
+		for (const entry of entries) {
+			const relPath = relDir ? path.join(relDir, entry.name) : entry.name;
+			if (entry.isDirectory()) {
+				if (!entry.name.startsWith('.')) {
+					walk(path.join(dir, entry.name), relPath);
+				}
+			} else if (entry.name === fileName) {
+				matches.push(relPath);
+			}
+		}
+	};
+	walk(rootDir, '');
+	return matches;
 }
 
 export class Delve {
@@ -1174,11 +1200,8 @@ export class GoDebugSession extends LoggingDebugSession {
 
 		// If we cannot find the path in packages, most likely it will be in the current directory.
 		const fileName = getBaseName(remotePath);
-		const globSync = glob.sync(fileName, {
-			matchBase: true,
-			cwd: this.delve?.program
-		});
-		const bestMatchingLocalPath = this.findPathWithBestMatchingSuffix(remotePath, globSync);
+		const matchingLocalPaths = findFilesByName(this.delve?.program ?? '', fileName);
+		const bestMatchingLocalPath = this.findPathWithBestMatchingSuffix(remotePath, matchingLocalPaths);
 		if (bestMatchingLocalPath) {
 			const fullLocalPath = path.join(this.delve?.program ?? '', bestMatchingLocalPath);
 			this.remoteToLocalPathMapping.set(remotePath, fullLocalPath);
