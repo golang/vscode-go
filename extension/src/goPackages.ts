@@ -274,7 +274,7 @@ export function getImportPathToFolder(targets: string[], cwd?: string): Promise<
 	return new Promise<Map<string, string>>((resolve) => {
 		const childProcess = cp.spawn(
 			goRuntimePath,
-			['list', '-e', '-f', 'ImportPath: {{.ImportPath}} FolderPath: {{.Dir}}', ...targets],
+			['list', '-e', '-f', 'ImportPath: {{.ImportPath}} FolderPath: {{.Dir}}', '--', ...targets],
 			{ cwd, env: toolExecutionEnvironment() }
 		);
 		const chunks: any[] = [];

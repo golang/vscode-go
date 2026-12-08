@@ -59,7 +59,7 @@ function showPackageFiles(pkg: string, showAllPkgsIfPkgNotFound: boolean, workDi
 
 	cp.execFile(
 		goRuntimePath,
-		['list', '-f', '{{.Dir}}:{{.GoFiles}}:{{.TestGoFiles}}:{{.XTestGoFiles}}', pkg],
+		['list', '-f', '{{.Dir}}:{{.GoFiles}}:{{.TestGoFiles}}:{{.XTestGoFiles}}', '--', pkg],
 		options,
 		(err, stdout) => {
 			if (!stdout || stdout.indexOf(':') === -1) {
