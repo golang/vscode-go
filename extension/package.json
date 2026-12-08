@@ -211,12 +211,12 @@
       {
         "command": "go.gopath",
         "title": "Go: Current GOPATH",
-        "description": "See the currently set GOPATH."
+        "description": "See the currently set GOPATH. When invoked programmatically, pass `{ \"silent\": true }` as the argument to return the GOPATH without showing the information message."
       },
       {
         "command": "go.goroot",
         "title": "Go: Current GOROOT",
-        "description": "See the currently set GOROOT."
+        "description": "See the currently set GOROOT. When invoked programmatically, pass `{ \"silent\": true }` as the argument to return the GOROOT without showing the information message."
       },
       {
         "command": "go.locate.tools",
