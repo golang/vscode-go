@@ -29,11 +29,11 @@ Open selected variable in a new document.
 
 ### `Go: Current GOPATH`
 
-See the currently set GOPATH.
+See the currently set GOPATH. When invoked programmatically, pass `{ "silent": true }` as the argument to return the GOPATH without showing the information message.
 
 ### `Go: Current GOROOT`
 
-See the currently set GOROOT.
+See the currently set GOROOT. When invoked programmatically, pass `{ "silent": true }` as the argument to return the GOROOT without showing the information message.
 
 ### `Go: Locate Configured Go Tools`
 
