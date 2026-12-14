@@ -34,6 +34,7 @@ import { createRegisterCommand } from './commands';
 import { GoExtensionContext } from './context';
 import { spawn } from 'child_process';
 import { registerGoDebugCommands } from './goDebugCommands';
+import { TelemetryKey, telemetryReporter } from './goTelemetry';
 
 let dlvDAPVersionChecked = false;
 
@@ -185,7 +186,9 @@ export class GoDebugConfigurationProvider implements vscode.DebugConfigurationPr
 
 		// If neither launch.json nor settings.json gave us the debugAdapter, we go with the default from pacakge.json (dlv-dap) for all modes except 'remote'.
 		// For remote we will use 'dlv-dap' if we can call 'dlv substitute-path-guess-helper' or 'legacy' otherwise.
+		let isDefaultDebugAdapter = false;
 		if (!debugConfiguration['debugAdapter']) {
+			isDefaultDebugAdapter = true;
 			// set dlv-dap by default
 			debugConfiguration['debugAdapter'] = defaultConfig.debugAdapter.default;
 			if (debugConfiguration['mode'] === 'remote') {
@@ -380,6 +383,22 @@ export class GoDebugConfigurationProvider implements vscode.DebugConfigurationPr
 				debugConfiguration['processId'] = await pickProcessByName(debugConfiguration['processId']);
 			}
 		}
+		if (debugConfiguration['debugAdapter'] === 'dlv-dap') {
+			telemetryReporter.add(
+				isDefaultDebugAdapter
+					? TelemetryKey.DEBUG_ADAPTER_DLV_DAP_DEFAULT
+					: TelemetryKey.DEBUG_ADAPTER_DLV_DAP_EXPLICIT,
+				1
+			);
+		} else if (debugConfiguration['debugAdapter'] === 'legacy') {
+			telemetryReporter.add(
+				isDefaultDebugAdapter
+					? TelemetryKey.DEBUG_ADAPTER_LEGACY_DEFAULT
+					: TelemetryKey.DEBUG_ADAPTER_LEGACY_EXPLICIT,
+				1
+			);
+		}
+
 		return debugConfiguration;
 	}
 

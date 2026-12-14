@@ -76,7 +76,16 @@ export enum TelemetryKey {
 	COMMAND_TRIGGER_GOMODIFYTAGS_CONTEXT_MENU = 'vscode-go/command/trigger:gomodifytags-context_menu',
 
 	COMMAND_TRIGGER_IMPL_COMMAND_PALETTE = 'vscode-go/command/trigger:impl-command_palette',
-	COMMAND_TRIGGER_IMPL_CONTEXT_MENU = 'vscode-go/command/trigger:impl-context_menu'
+	COMMAND_TRIGGER_IMPL_CONTEXT_MENU = 'vscode-go/command/trigger:impl-context_menu',
+
+	// Indicates the debug adapter used in a debug session and whether it was
+	// explicitly configured (in launch.json or settings.json) or resolved by
+	// default (including remote mode fallback to legacy).
+	// TODO(hxjiang): remove these telemetry keys after the legacy debug adapter is deprecated and removed.
+	DEBUG_ADAPTER_DLV_DAP_DEFAULT = 'vscode-go/debug/adapter:dlv-dap-default',
+	DEBUG_ADAPTER_DLV_DAP_EXPLICIT = 'vscode-go/debug/adapter:dlv-dap-explicit',
+	DEBUG_ADAPTER_LEGACY_DEFAULT = 'vscode-go/debug/adapter:legacy-default',
+	DEBUG_ADAPTER_LEGACY_EXPLICIT = 'vscode-go/debug/adapter:legacy-explicit'
 }
 
 /**

@@ -8,7 +8,8 @@ import { extensionInfo, getGoConfig } from '../../src/config';
 import { extensionId } from '../../src/const';
 import { GoDebugConfigurationProvider, maybeJoinFlags } from '../../src/goDebugConfiguration';
 import * as goInstallTools from '../../src/goInstallTools';
-import { rmdirRecursive } from '../../src/util';
+import { TelemetryKey, telemetryReporter } from '../../src/goTelemetry';
+import * as util from '../../src/util';
 import { MockCfg } from '../mocks/MockCfg';
 import { affectedByIssue832 } from './testutils';
 import goEnv = require('../../src/goEnv');
@@ -43,7 +44,7 @@ suite('Debug Environment Variable Merge Test', () => {
 
 	teardown(() => {
 		sandbox.restore();
-		rmdirRecursive(tmpDir);
+		util.rmdirRecursive(tmpDir);
 	});
 
 	interface Input {
@@ -602,7 +603,7 @@ suite('Debug Configuration With Invalid Program', () => {
 	});
 
 	teardown(() => {
-		rmdirRecursive(workspaceDir);
+		util.rmdirRecursive(workspaceDir);
 	});
 
 	function debugConfig(adapter: string) {
@@ -673,7 +674,7 @@ suite('Debug Configuration Converts Relative Paths', () => {
 	});
 
 	teardown(() => {
-		rmdirRecursive(workspaceDir);
+		util.rmdirRecursive(workspaceDir);
 	});
 
 	function debugConfig(adapter: string) {
@@ -1072,5 +1073,152 @@ suite('Debug Configuration Infers Default Mode Property', () => {
 		void debugConfigProvider.resolveDebugConfiguration(undefined, config);
 		const resolvedConfig = config as any;
 		assert.strictEqual(resolvedConfig['mode'], 'local');
+	});
+});
+
+suite('Debug Configuration Telemetry', () => {
+	const debugConfigProvider = new GoDebugConfigurationProvider();
+	const config = require('../../src/config');
+	let sandbox: sinon.SinonSandbox;
+	let telemetryStub: sinon.SinonStub;
+
+	setup(() => {
+		sandbox = sinon.createSandbox();
+		telemetryStub = sandbox.stub(telemetryReporter, 'add');
+		sandbox.stub(goInstallTools, 'shouldUpdateTool').resolves(false);
+	});
+
+	teardown(() => {
+		sandbox.restore();
+	});
+
+	test('records default dlv-dap when debugAdapter is not configured', async () => {
+		const debugConfig = {
+			name: 'Launch',
+			type: 'go',
+			request: 'launch',
+			mode: 'auto',
+			program: '/path/to/main.go'
+		};
+
+		await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		sinon.assert.calledOnceWithExactly(telemetryStub, TelemetryKey.DEBUG_ADAPTER_DLV_DAP_DEFAULT, 1);
+	});
+
+	test('records explicit dlv-dap when set in launch.json', async () => {
+		const debugConfig = {
+			name: 'Launch',
+			type: 'go',
+			request: 'launch',
+			mode: 'auto',
+			debugAdapter: 'dlv-dap',
+			program: '/path/to/main.go'
+		};
+
+		await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		sinon.assert.calledOnceWithExactly(telemetryStub, TelemetryKey.DEBUG_ADAPTER_DLV_DAP_EXPLICIT, 1);
+	});
+
+	test('records explicit legacy when set in launch.json', async () => {
+		const debugConfig = {
+			name: 'Launch',
+			type: 'go',
+			request: 'launch',
+			mode: 'auto',
+			debugAdapter: 'legacy',
+			program: '/path/to/main.go'
+		};
+
+		await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		sinon.assert.calledOnceWithExactly(telemetryStub, TelemetryKey.DEBUG_ADAPTER_LEGACY_EXPLICIT, 1);
+	});
+
+	test('records explicit dlv-dap when set in settings.json', async () => {
+		const goConfig = new MockCfg({
+			delveConfig: {
+				debugAdapter: 'dlv-dap'
+			}
+		});
+		sandbox.stub(config, 'getGoConfig').returns(goConfig);
+
+		const debugConfig = {
+			name: 'Launch',
+			type: 'go',
+			request: 'launch',
+			mode: 'auto',
+			program: '/path/to/main.go'
+		};
+
+		await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		sinon.assert.calledOnceWithExactly(telemetryStub, TelemetryKey.DEBUG_ADAPTER_DLV_DAP_EXPLICIT, 1);
+	});
+
+	test('records explicit legacy when set in settings.json', async () => {
+		const goConfig = new MockCfg({
+			delveConfig: {
+				debugAdapter: 'legacy'
+			}
+		});
+		sandbox.stub(config, 'getGoConfig').returns(goConfig);
+
+		const debugConfig = {
+			name: 'Launch',
+			type: 'go',
+			request: 'launch',
+			mode: 'auto',
+			program: '/path/to/main.go'
+		};
+
+		await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		sinon.assert.calledOnceWithExactly(telemetryStub, TelemetryKey.DEBUG_ADAPTER_LEGACY_EXPLICIT, 1);
+	});
+
+	test('records default legacy when remote mode falls back to legacy', async () => {
+		sandbox.stub(extensionInfo, 'isPreview').value(false);
+		sandbox.stub(debugConfigProvider, 'guessSubstitutePath').resolves(null);
+
+		const debugConfig = {
+			name: 'Attach',
+			type: 'go',
+			request: 'attach',
+			mode: 'remote',
+			cwd: '/path'
+		};
+
+		await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		sinon.assert.calledOnceWithExactly(telemetryStub, TelemetryKey.DEBUG_ADAPTER_LEGACY_DEFAULT, 1);
+	});
+
+	test('records default dlv-dap in remote mode when dlv path guessing succeeds', async () => {
+		sandbox.stub(debugConfigProvider, 'guessSubstitutePath').resolves({});
+
+		const debugConfig = {
+			name: 'Attach',
+			type: 'go',
+			request: 'attach',
+			mode: 'remote',
+			cwd: '/path'
+		};
+
+		await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		sinon.assert.calledOnceWithExactly(telemetryStub, TelemetryKey.DEBUG_ADAPTER_DLV_DAP_DEFAULT, 1);
+	});
+
+	test('does not record telemetry when dlv is missing and launch is aborted', async () => {
+		sandbox.stub(util, 'getBinPath').returns('dlv');
+		sandbox.stub(goInstallTools, 'declinedToolInstall').returns(false);
+		sandbox.stub(goInstallTools, 'promptForMissingTool').resolves();
+
+		const debugConfig = {
+			name: 'Launch',
+			type: 'go',
+			request: 'launch',
+			mode: 'auto',
+			program: '/path/to/main.go'
+		};
+
+		const result = await debugConfigProvider.resolveDebugConfiguration(undefined, debugConfig);
+		assert.strictEqual(result, undefined);
+		sinon.assert.notCalled(telemetryStub);
 	});
 });
