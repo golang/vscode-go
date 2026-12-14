@@ -568,8 +568,9 @@ Trace the communication between VS Code and the Go language server. Also require
 Allowed Options: `off`, `messages`, `verbose`
 
 Default: `"off"`
-### `go.useLanguageServer`
+### `go.useLanguageServer (deprecated)`
 
+This setting is deprecated and will be removed in a future release. The Go language server (gopls) will always be enabled.
 Enable intellisense, code navigation, refactoring, formatting & diagnostics for Go. The features are powered by the Go language server "gopls".
 
 Default: `true`

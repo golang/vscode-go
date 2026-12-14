@@ -1635,7 +1635,8 @@
         "go.useLanguageServer": {
           "type": "boolean",
           "default": true,
-          "description": "Enable intellisense, code navigation, refactoring, formatting & diagnostics for Go. The features are powered by the Go language server \"gopls\"."
+          "description": "Enable intellisense, code navigation, refactoring, formatting & diagnostics for Go. The features are powered by the Go language server \"gopls\".",
+          "deprecationMessage": "This setting is deprecated and will be removed in a future release. The Go language server (gopls) will always be enabled."
         },
         "go.languageServerFlags": {
           "type": "array",
