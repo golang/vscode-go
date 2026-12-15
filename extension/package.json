@@ -99,6 +99,7 @@
   "activationEvents": [
     "onLanguage:go",
     "onLanguage:go.sum",
+    "onLanguage:go.vet",
     "onLanguage:gotmpl",
     "onLanguage:go.asm",
     "onDebugInitialConfigurations",
@@ -138,9 +139,9 @@
           "go.mod"
         ],
         "aliases": [
-          "Go Module File"
+          "Go module file"
         ],
-        "configuration": "./languages/go.mod.language-configuration.json"
+        "configuration": "./languages/modfile.language-configuration.json"
       },
       {
         "id": "go.work",
@@ -148,9 +149,9 @@
           "go.work"
         ],
         "aliases": [
-          "Go Work File"
+          "Go work file"
         ],
-        "configuration": "./languages/go.mod.language-configuration.json"
+        "configuration": "./languages/modfile.language-configuration.json"
       },
       {
         "id": "go.sum",
@@ -158,8 +159,18 @@
           "go.sum"
         ],
         "aliases": [
-          "Go Checksum File"
+          "Go checksum file"
         ]
+      },
+      {
+        "id": "go.vet",
+        "filenames": [
+          "go.vet"
+        ],
+        "aliases": [
+          "Go vet file"
+        ],
+        "configuration": "./languages/modfile.language-configuration.json"
       },
       {
         "id": "gotmpl",
@@ -168,7 +179,7 @@
           ".gotmpl"
         ],
         "aliases": [
-          "Go Template File"
+          "Go template file"
         ]
       }
     ],
@@ -176,17 +187,22 @@
       {
         "language": "go.mod",
         "scopeName": "go.mod",
-        "path": "./syntaxes/go.mod.tmGrammar.json"
+        "path": "./syntaxes/modfile.tmGrammar.json"
       },
       {
         "language": "go.work",
         "scopeName": "go.mod",
-        "path": "./syntaxes/go.mod.tmGrammar.json"
+        "path": "./syntaxes/modfile.tmGrammar.json"
       },
       {
         "language": "go.sum",
         "scopeName": "go.sum",
         "path": "./syntaxes/go.sum.tmGrammar.json"
+      },
+      {
+        "language": "go.vet",
+        "scopeName": "go.mod",
+        "path": "./syntaxes/modfile.tmGrammar.json"
       }
     ],
     "snippets": [

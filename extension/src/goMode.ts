@@ -24,6 +24,7 @@ export const GoDocumentSelector = [
 	{ language: 'go.asm', scheme: 'file' },
 	{ language: 'go.mod', scheme: 'file' },
 	{ language: 'go.sum', scheme: 'file' },
+	{ language: 'go.vet', scheme: 'file' },
 	{ language: 'go.work', scheme: 'file' },
 	{ language: 'gotmpl', scheme: 'file' }
 ];
