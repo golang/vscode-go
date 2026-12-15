@@ -28,22 +28,31 @@ func TestIntegration(t *testing.T) {
 	// Build docker image.
 	// TODO(hxjiang): use Go in PATH instead of env GOVERSION. LUCI will prepare
 	// the Go in different version so vscode-go test don't need to worry.
-	buildArgs := []string{"build"}
-	if os.Getenv("GO_BUILDER_NAME") != "" {
-		// Caching the layers is slow on the builders and they're ephemeral
-		// so the cahing does nothing anyways, so don't cache layers on builders.
-		buildArgs = append(buildArgs, "--layers=false")
+	var imageID string
+	{
+		// The built image ID will be written to this file.
+		imageIDFile := filepath.Join(t.TempDir(), "image-id")
+		buildArgs := []string{"build"}
+		if os.Getenv("GO_BUILDER_NAME") != "" {
+			// Caching the layers is slow on the builders and they're ephemeral
+			// so the cahing does nothing anyways, so don't cache layers on builders.
+			buildArgs = append(buildArgs, "--layers=false")
+		}
+		buildArgs = append(buildArgs, "--iidfile", imageIDFile, "-f", "./build/Dockerfile", ".")
+		dockerBuild := exec.Command(dockerCmd, buildArgs...)
+		// The docker build must be executed at the root of the vscode-go repository
+		// to ensure the entire repository is copied into the image.
+		dockerBuild.Dir = filepath.Dir(dir)
+		buildLog, err := dockerBuild.CombinedOutput()
+		if err != nil {
+			t.Fatalf("failed to build docker image: %v\n%s", err, buildLog)
+		}
+		iidBytes, err := os.ReadFile(imageIDFile)
+		if err != nil {
+			t.Fatalf("failed to read built image ID: %v\n%s", err, buildLog)
+		}
+		imageID = strings.TrimSpace(string(iidBytes))
 	}
-	buildArgs = append(buildArgs, "-q", "-f", "./build/Dockerfile", ".")
-	dockerBuild := exec.Command(dockerCmd, buildArgs...)
-	// The docker build must be executed at the root of the vscode-go repository
-	// to ensure the entire repository is copied into the image.
-	dockerBuild.Dir = filepath.Dir(dir)
-	output, err := dockerBuild.Output()
-	if err != nil {
-		t.Fatalf("failed to build docker image: %v", err)
-	}
-	imageID := strings.TrimSpace(string(output))
 
 	// Cleanup the image if built successfully.
 	defer func() {
@@ -90,7 +99,7 @@ echo "**** Run lint ****";
 npm run lint`
 	// For debug tests, we need ptrace.
 	cmd := exec.Command(dockerCmd, "run", "--cap-add", "SYS_PTRACE", "--shm-size=8G", "--workdir=/workspace/extension", "--entrypoint", "/bin/bash", imageID, "-c", script)
-	output, err = cmd.CombinedOutput()
+	output, err := cmd.CombinedOutput()
 	t.Logf("integration test log:\n%s\n", output)
 	if err != nil {
 		t.Errorf("failed to run integration test in docker: %v", err)
