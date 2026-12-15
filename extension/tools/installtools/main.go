@@ -22,6 +22,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 )
 
 var tools = []struct {
@@ -118,10 +119,22 @@ func installTools(binDir string) error {
 			ver = pickLatest(tool.path, tool.preferPreview)
 		}
 		path := tool.path + "@" + ver
-		cmd := exec.Command("go", installCmd, path)
-		cmd.Env = env
 		fmt.Println("go", installCmd, path)
-		if out, err := cmd.CombinedOutput(); err != nil {
+		// Retry to tolerate transient network or checksum database errors.
+		var out []byte
+		var err error
+		for attempt := range 3 {
+			if attempt > 0 {
+				time.Sleep(time.Duration(attempt) * 2 * time.Second)
+			}
+			cmd := exec.Command("go", installCmd, path)
+			cmd.Env = env
+			out, err = cmd.CombinedOutput()
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
 			return fmt.Errorf("installing %v: %s\n%v", path, out, err)
 		}
 		loc := filepath.Join(binDir, binName(tool.path))
