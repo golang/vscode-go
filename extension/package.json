@@ -60,8 +60,8 @@
     "tree-kill": "file:third_party/tree-kill",
     "vscode-debugadapter": "1.45.0",
     "vscode-debugprotocol": "1.45.0",
-    "vscode-languageclient": "10.1.0",
-    "vscode-languageserver-protocol": "3.18.2",
+    "vscode-languageclient": "12.0.0",
+    "vscode-languageserver-protocol": "3.18.7",
     "vscode-uri": "3.1.0"
   },
   "devDependencies": {
