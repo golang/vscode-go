@@ -99,7 +99,6 @@
   "activationEvents": [
     "onLanguage:go",
     "onLanguage:go.sum",
-    "onLanguage:go.vet",
     "onLanguage:gotmpl",
     "onLanguage:go.asm",
     "onDebugInitialConfigurations",
