@@ -5,6 +5,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## Unreleased
 
+## v0.60.0
+
+Date: 2026-12-17
+
 * Added language support for `go.vet` files.
 
 ## v0.59.0 (prerelease)
