@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## Unreleased
 
+## v0.61.0 (prerelease)
+
+Date: 2026-12-17
+
+This is the [pre-release version](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#prerelease-extensions) of v0.62.
+
+**Full Changelog**: https://github.com/golang/vscode-go/compare/v0.60.0-rc.1...v0.61.0
+**Milestone**: https://github.com/golang/vscode-go/issues?q=milestone%3Av0.62.0
+
 ## v0.60.0
 
 Date: 2026-12-17
