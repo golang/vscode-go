@@ -94,7 +94,7 @@
   },
   "engines": {
     "vscode": "^1.134.0",
-    "node": ">=24.15.0"
+    "node": ">=24.18.0"
   },
   "activationEvents": [
     "onLanguage:go",
