@@ -6,13 +6,17 @@
 import * as vscode from 'vscode';
 
 import { CommandFactory } from '.';
+import { GoPathCommandOptions } from './getCurrentGoPath';
 import { getCurrentGoRoot as utilGetCurrentGoRoot } from '../utils/pathUtils';
 
 export const getCurrentGoRoot: CommandFactory = () => {
-	return () => {
+	// When run from the Command Palette, VS Code passes no arguments, so
+	// opts is undefined and the information message is shown as before.
+	return (opts?: GoPathCommandOptions) => {
 		const goroot = utilGetCurrentGoRoot();
-		const msg = `${goroot} is the current GOROOT.`;
-		vscode.window.showInformationMessage(msg);
+		if (!opts?.silent) {
+			vscode.window.showInformationMessage(`${goroot} is the current GOROOT.`);
+		}
 		return goroot;
 	};
 };

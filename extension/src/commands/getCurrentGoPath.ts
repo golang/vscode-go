@@ -9,9 +9,25 @@ import { CommandFactory } from '.';
 import { getGoConfig } from '../config';
 import { getCurrentGoPath as utilGetCurrentGoPath, getWorkspaceFolderPath } from '../util';
 
+/**
+ * Options accepted by the go.gopath and go.goroot commands when they are
+ * invoked programmatically, e.g. by another extension via
+ * vscode.commands.executeCommand('go.gopath', { silent: true }).
+ */
+export interface GoPathCommandOptions {
+	/** If true, do not show the information message; only return the value. */
+	silent?: boolean;
+}
+
 export const getCurrentGoPath: CommandFactory = () => {
-	return () => {
+	// When run from the Command Palette, VS Code passes no arguments, so
+	// opts is undefined and the information message is shown as before.
+	return (opts?: GoPathCommandOptions) => {
 		const gopath = utilGetCurrentGoPath();
+		if (opts?.silent) {
+			return gopath;
+		}
+
 		let msg = `${gopath} is the current GOPATH.`;
 		const wasInfered = getGoConfig()['inferGopath'];
 		const root = getWorkspaceFolderPath(
