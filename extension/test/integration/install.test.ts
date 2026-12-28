@@ -245,12 +245,20 @@ suite('Installation Tests', function () {
 			'go1.21' // Go Version
 		);
 	});
+	test('Install gofumpt with go1.25', async () => {
+		await runTest(
+			[{ name: 'gofumpt', versions: ['v0.10.0', 'v0.11.0', gofumptDefault], wantVersion: 'v0.11.0' }],
+			true, // LOCAL PROXY
+			true, // GOBIN
+			'go1.25' // Go Version
+		);
+	});
 	test('Install gofumpt with new go', async () => {
 		await runTest(
 			[{ name: 'gofumpt', versions: ['v0.4.7', 'v0.5.0', gofumptDefault], wantVersion: gofumptDefault }],
 			true, // LOCAL PROXY
 			true, // GOBIN
-			'go1.25' // Go Version
+			'go1.26' // Go Version
 		);
 	});
 

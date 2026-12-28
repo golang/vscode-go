@@ -38,7 +38,7 @@ const internal = new Map<string, Tool>([
 			replacedByGopls: false,
 			isImportant: false,
 			description: 'Formatter',
-			defaultVersion: 'v0.10.0'
+			defaultVersion: 'v0.12.0'
 		}
 	],
 	[
@@ -62,7 +62,7 @@ const internal = new Map<string, Tool>([
 			isImportant: false,
 			description: 'Generate unit tests',
 			minimumGoVersion: semver.coerce('1.9'),
-			defaultVersion: 'v1.6.0'
+			defaultVersion: 'v1.10.0'
 		}
 	],
 	[
@@ -121,7 +121,7 @@ const internal = new Map<string, Tool>([
 			modulePath: 'github.com/mgechev/revive',
 			isImportant: true,
 			description: 'Linter',
-			defaultVersion: 'v1.15.0'
+			defaultVersion: 'v1.18.0'
 		}
 	],
 	[
@@ -148,8 +148,8 @@ const internal = new Map<string, Tool>([
 			replacedByGopls: false,
 			isImportant: false,
 			description: 'Go debugger (Delve)',
-			latestVersion: semver.parse('v1.8.3'),
-			latestVersionTimestamp: moment('2022-04-26', 'YYYY-MM-DD'),
+			latestVersion: semver.parse('v1.28.0'),
+			latestVersionTimestamp: moment('2026-12-17', 'YYYY-MM-DD'),
 			minimumGoVersion: semver.coerce('1.18')
 		}
 	],
