@@ -79,10 +79,17 @@ export function getImportPathWithVersion(
 	if (tool.name === 'dlv') {
 		if (goVersion.lt('1.19')) return importPath + '@v1.20.2';
 		if (goVersion.lt('1.21')) return importPath + '@v1.22.1';
+		if (goVersion.lt('1.25')) return importPath + '@v1.24.2';
 	}
 	if (tool.name === 'staticcheck') {
 		if (goVersion.lt('1.19')) return importPath + '@v0.3.3';
 		if (goVersion.lt('1.21')) return importPath + '@v0.4.7';
+	}
+	if (tool.name === 'revive') {
+		if (goVersion.lt('1.26')) return importPath + '@v1.15.0';
+	}
+	if (tool.name === 'gotests') {
+		if (goVersion.lt('1.24')) return importPath + '@v1.6.0';
 	}
 	if (tool.name === 'gofumpt') {
 		if (goVersion.lt('1.19')) return importPath + '@v0.4.0'; // pre-go1.19
@@ -91,6 +98,7 @@ export function getImportPathWithVersion(
 		if (goVersion.lt('1.23')) return importPath + '@v0.7.0'; // go1.22
 		if (goVersion.lt('1.24')) return importPath + '@v0.8.0'; // go1.23
 		if (goVersion.lt('1.25')) return importPath + '@v0.9.0'; // go1.24
+		if (goVersion.lt('1.26')) return importPath + '@v0.11.0'; // go1.25
 	}
 	if (tool.name === 'golangci-lint') {
 		if (goVersion.lt('1.20')) return importPath + '@v1.53.3';
