@@ -37,7 +37,7 @@ export const browsePackages: CommandFactory = () => () => {
 	showPackageFiles(selectedText, true, workDir);
 };
 
-function showPackageFiles(pkg: string, showAllPkgsIfPkgNotFound: boolean, workDir: string) {
+export function showPackageFiles(pkg: string, showAllPkgsIfPkgNotFound: boolean, workDir = '') {
 	const goRuntimePath = getBinPath('go');
 	if (!goRuntimePath) {
 		return vscode.window.showErrorMessage(
