@@ -10,8 +10,15 @@ import { getGoConfig } from '../config';
 import { getCurrentGoPath as utilGetCurrentGoPath, getWorkspaceFolderPath } from '../util';
 
 export const getCurrentGoPath: CommandFactory = () => {
-	return () => {
+	// When run from the Command Palette, VS Code passes no arguments, so
+	// opts is undefined and the information message is shown as before.
+	// Other extensions can pass { silent: true } to get the value only.
+	return (opts?: { silent?: boolean }) => {
 		const gopath = utilGetCurrentGoPath();
+		if (opts?.silent) {
+			return gopath;
+		}
+
 		let msg = `${gopath} is the current GOPATH.`;
 		const wasInfered = getGoConfig()['inferGopath'];
 		const root = getWorkspaceFolderPath(
